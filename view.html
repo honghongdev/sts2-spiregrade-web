@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN" data-backend="browser">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>尖塔评鉴榜单</title>
+  <link rel="stylesheet" href="view.css">
+</head>
+<body>
+  <div class="frame">
+    <header class="head">
+      <div>
+        <h1 id="title">评级榜</h1>
+        <p class="sub" id="sub"></p>
+      </div>
+      <div class="logo"><span class="logo-mark">SG</span>尖塔评鉴</div>
+    </header>
+    <div class="storage-warning" id="storage-warning" hidden>浏览器数据库不可用，本次修改不会保存，请用导出 JSON 备份</div>
+
+    <div class="controls">
+      <input id="search" type="search" placeholder="搜索…" aria-label="搜索">
+      <div class="seg" role="tablist">
+        <button class="seg-btn active" data-kind="cards">卡牌</button>
+        <button class="seg-btn" data-kind="relics">遗物</button>
+      </div>
+      <div class="seg" role="group" aria-label="显示方式">
+        <button class="seg-btn active" data-view="image">图片</button>
+        <button class="seg-btn" data-view="text">文字</button>
+      </div>
+      <select id="character" aria-label="角色"></select>
+      <select id="list" aria-label="榜单"></select>
+      <a class="edit-link" id="edit-link" href="./">✏ 编辑评级</a>
+    </div>
+    <p class="img-note" id="img-note" hidden>卡图托管在 GitHub，国内访问可能较慢或加载失败。可以切到「文字」，需要图片时再自行使用网络代理。</p>
+
+    <main id="rows"></main>
+  </div>
+
+  <div class="preview" id="preview" hidden></div>
+  <div class="error" id="error" hidden></div>
+
+  <script src="common.js"></script>
+  <script src="view.js"></script>
+</body>
+</html>

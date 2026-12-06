@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN" data-backend="browser">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>尖塔评鉴仪表盘</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">SG</span>
+      <div>
+        <h1>尖塔评鉴 · 评级编辑</h1>
+        <p class="sub" id="source-line">加载中…</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="save-status" id="save-status"></span>
+      <a class="link-btn" id="view-link" href="view.html" target="_blank">打开展示页 ↗</a>
+    </div>
+  </header>
+  <div class="storage-warning" id="storage-warning" hidden>浏览器数据库不可用，本次修改不会保存，请先导出备份
+    <button class="ghost-btn" id="backup-json" type="button">导出备份</button>
+  </div>
+
+  <div class="readonly-banner" id="default-update" hidden><span id="default-update-text">默认榜单有更新</span>
+    <button class="ghost-btn" id="load-default">载入新默认</button>
+    <button class="ghost-btn" id="ignore-default">忽略</button>
+  </div>
+
+  <nav class="toolbar">
+    <label class="list-picker">
+      <span>榜单</span>
+      <select id="list" aria-label="榜单"></select>
+    </label>
+    <button class="ghost-btn" id="new-list">＋ 新建榜单</button>
+    <button class="ghost-btn danger" id="delete-list">删除</button>
+    <button class="ghost-btn" id="import-list" type="button">导入榜单</button>
+    <button class="ghost-btn" id="export-json-btn" type="button">导出评鉴 JSON</button>
+    <button class="ghost-btn" id="export-png-btn" type="button">导出为图片</button>
+  </nav>
+
+  <nav class="toolbar">
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-kind="cards" role="tab">卡牌</button>
+      <button class="tab" data-kind="relics" role="tab">遗物</button>
+    </div>
+    <select id="character" aria-label="角色"></select>
+    <!-- 遗物页才显示：编辑通用梯度，还是当前角色的专属梯度（同一个遗物对不同角色强度不同） -->
+    <select id="relic-view" aria-label="遗物梯度" hidden></select>
+    <input id="search" type="search" placeholder="搜索名称或 ID…" aria-label="搜索">
+    <select id="filter" aria-label="筛选">
+      <option value="all">全部</option>
+      <option value="override">本榜单已改动</option>
+      <option value="diff">与原榜单不同</option>
+      <option value="unrated">未评级</option>
+      <option value="nocomment">缺少评论</option>
+    </select>
+    <button class="ghost-btn" id="filter-toggle" aria-controls="filters" aria-expanded="false">筛选</button>
+    <div class="filters-pop" id="filters" hidden>
+      <div class="tabs" role="group" aria-label="显示方式">
+        <button class="tab view-btn" data-view="image">图片</button>
+        <button class="tab view-btn" data-view="text">文字</button>
+      </div>
+      <div id="filter-groups"></div>
+    </div>
+  </nav>
+
+  <div class="readonly-banner" id="readonly-banner" hidden>
+    这是原始榜单，只能查看。想修改评级，请切换到自建榜单，或点“新建榜单”创建一个基于它的榜单。
+  </div>
+
+  <p class="img-note" id="img-note" hidden>卡图托管在 GitHub，国内访问可能较慢或加载失败。可以在「筛选」里切到「文字」，需要图片时再自行使用网络代理。</p>
+
+
+  <div class="readonly-banner" id="share-banner" hidden>
+    正在查看分享链接中的榜单（仅含评级）。<button class="ghost-btn" id="save-shared">保存为自建榜单</button> 后即可编辑。
+  </div>
+
+  <main class="layout">
+    <section class="board" id="board" aria-label="评级分组"></section>
+    <div class="resizer" id="resizer" role="separator" aria-orientation="vertical" aria-label="调整待分池宽度"></div>
+    <!-- 待分池。只有卡片可以拖，拖回这里即恢复默认 -->
+    <aside class="pool" id="pool" aria-label="待分池">
+      <div class="pool-head" id="pool-head"></div>
+      <div class="pool-items" id="pool-items"></div>
+    </aside>
+    <aside class="panel" id="panel" aria-label="点击一张卡查看和编辑"></aside>
+  </main>
+
+  <dialog id="conflict-dialog" aria-labelledby="conflict-title">
+    <form method="dialog">
+      <h3 id="conflict-title">榜单已在其他标签页/窗口被修改</h3>
+      <button value="reload" class="ghost-btn">用其他窗口的</button>
+      <button value="overwrite" class="primary-btn">用我的（覆盖）</button>
+    </form>
+  </dialog>
+
+  <dialog id="new-dialog">
+    <form method="dialog" id="new-form">
+      <h3>新建榜单</h3>
+      <label class="dlg-field">
+        <span>名称</span>
+        <input id="new-name" required maxlength="40" placeholder="例如：我的猎人榜">
+      </label>
+      <label class="dlg-field">
+        <span>起点</span>
+        <select id="new-base"></select>
+      </label>
+      <p class="dlg-hint" id="new-hint"></p>
+      <div class="dlg-actions">
+        <button value="cancel" formnovalidate class="ghost-btn">取消</button>
+        <button value="ok" class="primary-btn">创建</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="import-dialog" aria-labelledby="import-title">
+    <h3 id="import-title">导入榜单 JSON</h3>
+    <label class="import-drop" id="import-drop">
+      拖入 JSON 文件，或点击选择
+      <input type="file" id="import-file" accept=".json,application/json">
+    </label>
+    <p id="import-summary" role="status"></p>
+    <p class="dlg-hint" id="import-readonly">当前为只读榜单，导入后将自动创建新自建榜单。</p>
+    <fieldset id="import-mode">
+      <legend>合并策略</legend>
+      <label><input type="radio" name="strategy" value="replace" checked> 全部覆盖（替换当前榜单全部内容）</label>
+      <label><input type="radio" name="strategy" value="merge"> 覆盖导入的条目（保留其余条目，适合游戏 notes.json）</label>
+      <label><input type="radio" name="strategy" value="fill"> 只补空缺（保留已有评级和评论）</label>
+      <label><input type="radio" name="strategy" value="character"> 只导入单个角色</label>
+      <select id="import-char" aria-label="导入角色" disabled></select>
+    </fieldset>
+    <div class="dlg-actions">
+      <button type="button" class="ghost-btn" id="import-cancel">取消</button>
+      <button type="button" class="primary-btn" id="import-confirm" disabled>确认导入</button>
+    </div>
+  </dialog>
+
+  <dialog id="apply-dialog" aria-labelledby="apply-title">
+    <h3 id="apply-title">应用到游戏</h3>
+    <p id="apply-summary"></p>
+    <p>已下载 notes.json，把它放到下面任意一个路径并重启游戏。也可以稍后在游戏主菜单点「尖塔评鉴 → 导入我的评鉴」直接选择这个文件。</p>
+    <dl>
+      <dt>Windows</dt><dd><code>%APPDATA%\SlayTheSpire2\spiregrade\notes.json</code></dd>
+      <dt>macOS</dt><dd><code>~/Library/Application Support/SlayTheSpire2/spiregrade/notes.json</code></dd>
+      <dt>Linux 原生</dt><dd><code>~/.local/share/SlayTheSpire2/spiregrade/notes.json</code></dd>
+      <dt>Linux / Steam Deck（Proton）</dt><dd><code>&lt;Steam 库&gt;/steamapps/compatdata/2868840/pfx/drive_c/users/steamuser/AppData/Roaming/SlayTheSpire2/spiregrade/notes.json</code></dd>
+    </dl>
+    <p class="dlg-note">放进前先备份原有的 notes.json；游戏内自己的修改也在这个文件里，直接覆盖会丢。</p>
+    <form method="dialog" class="dlg-actions">
+      <button class="primary-btn" id="apply-download" type="button">下载 notes.json</button>
+      <button class="ghost-btn">关闭</button>
+    </form>
+  </dialog>
+
+  <div class="hover-preview" id="hover-preview" hidden></div>
+  <script src="common.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
