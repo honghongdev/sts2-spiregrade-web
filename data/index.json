@@ -1,0 +1,11 @@
+{
+  "sources": [
+    "mobalytics"
+  ],
+  "lists": [
+    "main"
+  ],
+  "main": {
+    "version": "42c234ce4a76676058a23dbebb9ba55afb549d8604e56d2f03803c07fb07cc5b"
+  }
+}
